@@ -250,6 +250,6 @@ That change makes the macro significantly more robust for real-world customized 
 
 This is the final modified version in word and reference
 
-![Reference1](.\Reference1.png)
+![Reference1](./Reference1.png)
 
-![Reference2](.\Reference2.png)
+![Reference2](./Reference2.png)

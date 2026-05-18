@@ -775,18 +775,30 @@ Private Sub ExtractAuthorYearCitations(field As Field, ByRef citations() As Cita
 
     Dim startChar As Long, endChar As Long
 
+    ' Read the full field result text once. Under Application.ScreenUpdating = False,
+    ' accessing charRange.Text on a 1-char sub-range of field.Result can return stale
+    ' or empty content, and targetRange.Characters.Count can lag the real length.
+    Dim resultText As String
+    resultText = targetRange.Text
+    Dim RL As Long
+    RL = Len(resultText)
+
+    Dim currentChar As String
+
     Dim i As Long
-    For i = 1 To targetRange.Characters.Count
+    For i = 1 To RL
         charRange.Start = targetRange.Start + i - 1
         charRange.End = targetRange.Start + i
 
+        currentChar = Mid(resultText, i, 1)
+
         ' Start of full author-year citation
-        If charRange.Text = "(" And Not onlyYear Then
+        If currentChar = "(" And Not onlyYear Then
             inCitation = True
             startChar = charRange.Start + 1
 
         ' Start of year citation
-        ElseIf charRange.Text Like "[0-9]" Then
+        ElseIf currentChar Like "[0-9]" Then
             beginYear = True
 
             If onlyYear And Not inCitation Then
@@ -795,14 +807,14 @@ Private Sub ExtractAuthorYearCitations(field As Field, ByRef citations() As Cita
             End If
 
         ' Check multiple citations of same author
-        ElseIf multiRefCommaSep And charRange.Text = "," Then
+        ElseIf multiRefCommaSep And currentChar = "," Then
             nComma = nComma + 1
             If nComma > 1 And beginYear Then
                 GoTo CreateCitationObject
             End If
 
         ' End of citation
-        ElseIf charRange.Text = ";" Or charRange.Text = ")" Then
+        ElseIf currentChar = ";" Or currentChar = ")" Then
             beginYear = False
             If multiRefCommaSep Then nComma = 0
 
@@ -824,7 +836,7 @@ CreateCitationObject:
             End If
 
             ' Skip space after delimiter
-            If (charRange.Text = ";" Or charRange.Text = ",") And Not onlyYear Then
+            If (currentChar = ";" Or currentChar = ",") And Not onlyYear Then
                 i = i + 1
                 startChar = endChar + 2
                 inCitation = True
@@ -859,15 +871,25 @@ Private Sub ExtractNumberInBrackets(field As Field, ByRef citations() As Citatio
 
     Dim startChar As Long, endChar As Long
 
+    ' Read the full field result text once. See ExtractAuthorYearCitations for rationale.
+    Dim resultText As String
+    resultText = targetRange.Text
+    Dim RL As Long
+    RL = Len(resultText)
+
+    Dim currentChar As String
+
     Dim i As Long
-    For i = 1 To targetRange.Characters.Count
+    For i = 1 To RL
         charRange.Start = targetRange.Start + i - 1
         charRange.End = targetRange.Start + i
 
-        If charRange.Text = startBracket Then
+        currentChar = Mid(resultText, i, 1)
+
+        If currentChar = startBracket Then
             inBrackets = True
             startChar = charRange.Start + 1 ' Start after the bracket
-        ElseIf charRange.Text = endBracket And inBrackets Then
+        ElseIf currentChar = endBracket And inBrackets Then
             If startChar < endChar Then
                 rangeIndex = rangeIndex + 1
                 If rangeIndex > UBound(citations) Then
@@ -881,7 +903,7 @@ Private Sub ExtractNumberInBrackets(field As Field, ByRef citations() As Citatio
                 End With
             End If
             inBrackets = False
-        ElseIf inBrackets And IsNumeric(charRange.Text) Then
+        ElseIf inBrackets And IsNumeric(currentChar) Then
             endChar = charRange.End ' Update end if still in brackets and character is numeric
         End If
     Next i
@@ -921,7 +943,10 @@ Private Sub ExtractSerialNumberCitations(field As Field, ByRef citations() As Ci
     Dim citationText As String
 
     Dim i As Long, RL As Long
-    RL = targetRange.Characters.Count
+    ' Read the full field result text once. See ExtractAuthorYearCitations for rationale.
+    Dim resultText As String
+    resultText = targetRange.Text
+    RL = Len(resultText)
 
     ' Add a pseudo-border to the citation text without borders
     If Len(endBorder) = 0 Then
@@ -933,8 +958,8 @@ Private Sub ExtractSerialNumberCitations(field As Field, ByRef citations() As Ci
         charRange.Start = targetRange.Start + i - 1
         charRange.End = targetRange.Start + i
 
-        If i <= targetRange.Characters.Count Then
-            currentChar = charRange.Text
+        If i <= Len(resultText) Then
+            currentChar = Mid(resultText, i, 1)
         Else
             ' Point to the pseudo-border
             currentChar = endBorder
